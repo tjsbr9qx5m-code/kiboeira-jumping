@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kiboeira jumping</title>
-<meta name="claude:search" content="Videojuego de un solo botón, en español. Eliges a Kibo, gato negro y blanco, o a Eira, gata totalmente negra, y saltas entre palmeras, toboganes, sombrillas, helados y tablas de surf. Se acelera según avanzas, y cada partida cambia de escenario de playa. Arcade ilustrado con récord, música y sonido.">
+<meta name="claude:search" content="Videojuego de un solo botón, en español. Eliges a Kibo, gato negro y blanco, o a Eira, gata totalmente negra, y saltas entre palmeras, toboganes, sombrillas, helados y tablas de surf. Se acelera según avanzas, y cada partida cambia de escenario de playa. Al perder, el gato invita a cotizar vacaciones en kiboeira.com. Arcade ilustrado con récord, música y sonido.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Baloo+2:wght@600;800&family=Poppins:wght@700&display=swap">
 <style>
@@ -51,12 +51,23 @@ h2{font-size:clamp(30px,7vw,40px)}
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 #12263a}
 .alt{background:#ffd23f;padding:14px 22px;border-radius:99px;box-shadow:0 4px 0 #12263a}
 .note{margin:0;background:#fff;border-radius:14px;padding:8px 16px}
-.board{background:#fff;border-radius:22px;padding:24px 20px 26px;width:min(400px,100%);display:grid;gap:12px;justify-items:center;box-shadow:0 8px 0 #12263a}
+.board{background:#fff;border-radius:22px;width:min(420px,100%);overflow:hidden;box-shadow:0 8px 0 #12263a}
+.result{padding:20px 18px;display:grid;gap:8px;justify-items:center;align-content:center}
+.result .row{margin-top:6px}
+.result .go{padding:16px 28px;font-size:21px}.result .alt{padding:14px 18px;font-size:17px}
+.promo{background:#c9f0ef;color:#063c54;padding:14px 18px 20px;display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;text-align:left}
+.promo canvas{width:104px;height:88px;display:block}
+.promo p{line-height:1.3}
+.promo strong{display:block;font:700 18px/1.2 Poppins,"Baloo 2",sans-serif;margin-bottom:3px}
+.promo a{grid-column:1/-1;background:#095472;color:#fff;font:700 18px/1.2 Poppins,"Baloo 2",sans-serif;text-align:center;text-decoration:none;padding:14px 16px;border-radius:99px;box-shadow:0 4px 0 #1daab3}
+.promo a:focus-visible{outline:4px solid #12263a;outline-offset:3px}
 .board h2{color:#12263a;font:400 28px/1.05 Chango,"Baloo 2",sans-serif}
 .board p{margin:0}
-#final{font:400 84px/1 Chango,"Baloo 2",sans-serif;color:#ff4f5e}
+#final{font:400 72px/1 Chango,"Baloo 2",sans-serif;color:#ff4f5e}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-@media(max-height:560px){h1{font-size:38px;margin:0;display:flex;gap:.3em;align-items:baseline}h1>span+span{font-size:1em;margin:0}.screen{padding:20px 16px 8px}.screen>div{gap:9px}#cats button{padding:8px 8px 18px}.note{font-size:15px;padding:5px 14px}.go{padding:14px 34px}#cats canvas{height:78px}#final{font-size:56px}.board{padding:14px;gap:7px}}
+@media(max-height:560px){h1{font-size:38px;margin:0;display:flex;gap:.3em;align-items:baseline}h1>span+span{font-size:1em;margin:0}.screen{padding:20px 16px 8px}.screen>div{gap:9px}#cats button{padding:8px 8px 18px}.note{font-size:15px;padding:5px 14px}.go{padding:14px 34px}#cats canvas{height:78px}#final{font-size:56px}}
+@media(max-height:560px) and (min-width:600px){#over>div{width:min(700px,100%)}.board{width:100%;display:grid;grid-template-columns:1.15fr 1fr}.promo{align-content:center}}
+@media(max-width:380px){.result{padding:16px 12px 14px;gap:5px;font-size:15px}.promo{padding:12px 16px 16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -80,12 +91,18 @@ h2{font-size:clamp(30px,7vw,40px)}
 </div></section>
 
 <section class="screen" id="over" hidden><div><div class="board">
-  <h2 id="overTitle"></h2>
-  <div id="final">0</div>
-  <p id="overNote"></p>
-  <p id="next"></p>
-  <button class="go" id="again">Otra vez</button>
-  <button class="alt" id="change">Cambiar de gato</button>
+  <div class="result">
+    <h2 id="overTitle"></h2>
+    <div id="final">0</div>
+    <p id="overNote"></p>
+    <p id="next"></p>
+    <div class="row"><button class="go" id="again">Otra vez</button><button class="alt" id="change">Cambiar de gato</button></div>
+  </div>
+  <div class="promo">
+    <canvas id="guide" aria-hidden="true"></canvas>
+    <p><strong id="hook"></strong> <span id="pitch"></span></p>
+    <a id="trip" href="https://kiboeira.com" target="_blank" rel="noopener">Cotiza en kiboeira.com</a>
+  </div>
 </div></div></section>
 
 <section class="screen" id="paused" hidden><div>
@@ -336,6 +353,7 @@ function hits(o){
   return t(TOP[o.b].hit,y-o.gap/2)||t(BOT[o.a].hit,y+o.gap/2);
 }
 function die(){
+  S.loss=(S.loss||0)+1;
   S.mode='over';S.deadAt=performance.now();shake=9;sound('hit');S.v=-300;
   const old=top(),rec=S.score>old;S.best[S.cat]=Math.max(S.best[S.cat],S.score);save();
   for(let i=0;i<16;i++)parts.push({x:CX,y:S.y,vx:rnd(-200,200),vy:rnd(-260,60),r:rnd(3,7),l:.7,k:i%2?'#ffd23f':'#fff'});
@@ -383,6 +401,16 @@ function music(){
   const k=n,row=cl=>{n=k;return `<i class="${cl}" aria-hidden="true">`+w.map((p,j)=>[...p].map(l=>`<b class="${j?'e':''}" style="--n:${n++}">${l}</b>`).join('')).join('')+'</i>'};
   return '<span>'+row('deep')+row('back')+row('front')+'</span>'}).join('')}
 
+/* ---------- Invitación a viajar: dos mensajes por escenario, se alternan ---------- */
+const TRIPS=[
+ [['¿Y si la playa fuera de verdad?','Yo pongo los saltos, tú pon el bañador.'],['Esta arena es de mentira.','La de tus próximas vacaciones no tiene por qué serlo.']],
+ [['¡Otro tobogán, porfa!','Pero esta vez contigo y con toalla.'],['Tú ya te has mojado aquí.','Ahora toca un chapuzón de los buenos.']],
+ [['Te mereces un atardecer así.','Sin obstáculos y con algo fresquito en la mano.'],['Guárdame sitio en el chiringuito.','Tú eliges el destino y yo la sombra.']],
+ [['La luna se ve mejor de viaje.','Te lo digo yo, que veo en la oscuridad.'],['Cierra los ojos y elige destino.','Si sueñas con viajar, empieza por pedir precio.']],
+ [['¿Te van las aventuras?','Deja de esquivar palmeras y túmbate bajo una.'],['Cambia este volcán por uno real.','Yo ya tengo la maleta hecha. Bueno, estoy dentro.']],
+ [['Hoy es buen día para zarpar.','Cuéntanos adónde quieres ir.'],['Siete vidas y mil destinos.','¿Por cuál empezamos?']]
+];
+
 /* ---------- Pantallas ---------- */
 let toastT;
 function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),1700)}
@@ -395,6 +423,10 @@ function show(){
   if(m==='over'){const N=S.cat==='kibo'?'Kibo':'Eira';
     $('toast').classList.remove('on');$('final').textContent=S.score;$('overTitle').textContent=S.rec?'¡Nuevo récord!':`¡Ay, ${N}!`;
     $('overNote').textContent=S.rec?`${N} tiene la puntuación máxima.`:S.miss>0?`Récord: ${top()}. Te faltaron ${S.miss+1} para superarlo.`:top()?`Has igualado el récord de ${top()}.`:'Pasa el primer obstáculo para puntuar.';
+    const [a,b]=TRIPS[S.scene][(Math.floor((S.loss||0)/SCENES.length)+(S.cat==='eira'?1:0))%2];$('hook').textContent=a;$('pitch').textContent=b;
+    const g=$('guide');g.width=208;g.height=176;pick(g,S.cat);
+    // evita abrir la web sin querer si aún se está tocando deprisa
+    $('trip').style.pointerEvents='none';setTimeout(()=>$('trip').style.pointerEvents='',900);
     $('next').textContent='Próximo escenario: '+SCENES[(S.scene+1)%SCENES.length].name}
   if(m==='menu')drawPicks();
 }
